@@ -1681,8 +1681,7 @@ def _tendon_sleep_state(
 @wp.func
 def _subtree_sleep_state(
   # Model:
-  nbody: int,
-  body_parentid: wp.array[int],
+  body_subtreenum: wp.array[int],
   # Data in:
   body_awake_in: wp.array2d[int],
   # In:
@@ -1694,12 +1693,7 @@ def _subtree_sleep_state(
     return state
 
   has_asleep = bool(False)
-  for b in range(bodyid + 1, nbody):
-    p = int(b)
-    while p > bodyid:
-      p = body_parentid[p]
-    if p != bodyid:
-      break
+  for b in range(bodyid + 1, bodyid + body_subtreenum[bodyid]):
     b_state = body_awake_in[worldid, b]
     if b_state == int(SleepState.AWAKE):
       return int(SleepState.AWAKE)
@@ -1767,15 +1761,13 @@ def _obj_sleep_state(
       )
     if trntype == int(TrnType.BODY):
       return body_awake_in[worldid, trnid[0]]
-  # ObjType.FLEX (no flex sensors currently supported) conservatively falls through to AWAKE.
+  # ObjType.FLEX and unwrapped TrnType variants (e.g. mjTRN_SO3) default to AWAKE.
   return int(SleepState.AWAKE)
 
 
 @wp.func
 def sensor_sleep_state(
   # Model:
-  nbody: int,
-  body_parentid: wp.array[int],
   body_mass: wp.array2d[float],
   body_subtreemass: wp.array2d[float],
   jnt_bodyid: wp.array[int],
@@ -1792,6 +1784,7 @@ def sensor_sleep_state(
   sensor_objid: wp.array[int],
   sensor_reftype: wp.array[int],
   sensor_refid: wp.array[int],
+  body_subtreenum: wp.array[int],
   # Data in:
   tree_awake_in: wp.array2d[int],
   body_awake_in: wp.array2d[int],
@@ -1799,7 +1792,7 @@ def sensor_sleep_state(
   worldid: int,
   sensorid: int,
 ) -> int:
-  """Return sleep state of sensor (AWAKE or ASLEEP), matching MuJoCo C mj_sensorSleepState."""
+  """Return sensor sleep state (AWAKE or ASLEEP), matching MuJoCo C sensorSleepState."""
   st = sensor_type[sensorid]
   objtype = sensor_objtype[sensorid]
   reftype = sensor_reftype[sensorid]
@@ -1843,7 +1836,7 @@ def sensor_sleep_state(
     use_obj_subtree = True
 
   if use_obj_subtree:
-    s_obj = _subtree_sleep_state(nbody, body_parentid, body_awake_in, worldid, objid)
+    s_obj = _subtree_sleep_state(body_subtreenum, body_awake_in, worldid, objid)
   else:
     s_obj = _obj_sleep_state(
       jnt_bodyid,
@@ -1863,7 +1856,7 @@ def sensor_sleep_state(
     )
 
   if st == int(SensorType.CONTACT) and reftype == int(ObjType.XBODY):
-    s_ref = _subtree_sleep_state(nbody, body_parentid, body_awake_in, worldid, refid)
+    s_ref = _subtree_sleep_state(body_subtreenum, body_awake_in, worldid, refid)
   else:
     s_ref = _obj_sleep_state(
       jnt_bodyid,
