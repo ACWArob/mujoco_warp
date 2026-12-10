@@ -1941,6 +1941,7 @@ class Model:
     sensor_plain_stages: bitmask of stages with non-USER sensors that may omit history
     sensor_delayed_stages: bitmask of stages with non-USER sensors that may have delay > 0
     sensor_plain_types: bitmask of non-USER SensorType values guaranteed plain in all worlds
+    sensor_maybe_plain_types: bitmask of non-USER SensorType values that may omit history
     sensor_delayed_types: bitmask of non-USER SensorType values that may have delay > 0
     sensor_rangefinder_bodyid: bodyid for rangefinder        (nrangefinder,)
     weld_tactile_id: weld body to tactile weld index         (nbody,)
@@ -2581,6 +2582,7 @@ class Model:
   sensor_plain_stages: int
   sensor_delayed_stages: int
   sensor_plain_types: int
+  sensor_maybe_plain_types: int
   sensor_delayed_types: int
   sensor_rangefinder_bodyid: array("nrangefinder", int)
   weld_tactile_id: array("nbody", int)
